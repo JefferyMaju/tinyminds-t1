@@ -1,0 +1,17 @@
+# Flutter build and cache artifacts
+tinyminds_app/.dart_tool/
+tinyminds_app/.flutter-plugins-dependencies
+tinyminds_app/build/
+tinyminds_app/.pub/
+tinyminds_app/.pub-cache/
+
+# Android Studio and IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# OS Generated
+.DS_Store
+Thumbs.db

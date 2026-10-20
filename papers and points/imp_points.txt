@@ -1,0 +1,68 @@
+                 ┌──────────────────┐
+                 │ Parent Survey    │
+                 └────────┬─────────┘
+                          │
+                          ▼
+                 ┌──────────────────┐
+                 │ Teacher Survey   │
+                 └────────┬─────────┘
+                          │
+                          ▼
+              ┌─────────────────────────┐
+              │ Initial Child Assessment│
+              │ Reading                 │
+              │ Writing                 │
+              │ Speaking                │
+              │ Listening               │
+              │ Memory                  │
+              └────────────┬────────────┘
+                           │
+                           ▼
+                ┌────────────────────┐
+                │ Assessment Engine  │
+                └─────────┬──────────┘
+                          │
+                          ▼
+              ┌─────────────────────────┐
+              │ Child Learning Profile  │
+              │                         │
+              │ Reading      42%        │
+              │ Writing      65%        │
+              │ Speaking     81%        │
+              │ Listening    48%        │
+              │ Memory       38%        │
+              └────────────┬────────────┘
+                           │
+                           ▼
+                ┌────────────────────┐
+                │ Screening / Risk   │
+                │ Analysis            │
+                └─────────┬──────────┘
+                          │
+                          ▼
+            ┌──────────────────────────────┐
+            │ Personalized Learning Engine │
+            └──────────────┬───────────────┘
+                           │
+             ┌─────────────┼─────────────┐
+             ▼             ▼             ▼
+          Activity       Difficulty    Learning
+          Selection      Adjustment     Style
+             │             │             │
+             └─────────────┼─────────────┘
+                           ▼
+                    Child Activities
+                           │
+                           ▼
+                    Performance Data
+                           │
+                           ▼
+                 Weekly Assessment
+                           │
+                           ▼
+                 Progress Analysis
+                           │
+                           ▼
+                 Model Personalization
+                           │
+                           └──────► repeat
