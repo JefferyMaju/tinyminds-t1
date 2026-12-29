@@ -169,7 +169,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
                         icon: '📖',
                         title: 'Play Word Explorer Quest',
                         reward: '+10 ⭐',
-                        completed: true,
+                        completed: false,
                         onTap: () => context.push('/child/activity/word-explorer'),
                       ),
                       const Divider(height: 20, color: AppColors.line),
@@ -297,12 +297,13 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
   }
 
   Widget _buildHeader(BuildContext context, AsyncValue child, String buddy, AsyncValue profile) {
+    final palette = MiloThemePalette.of(context);
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.grape, Color(0xFF9B8BFF)],
+          colors: palette.gradient,
         ),
       ),
       child: SafeArea(
@@ -334,7 +335,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
                           height: 1.3,
                         ),
                       ),
-                      error: (_, __) => const Text(
+                      error: (_, _) => const Text(
                         'Hi there! 👋\nReady to learn today?',
                         style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
                       ),
@@ -367,7 +368,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
                     _StatPill(label: 'Streak', value: '7 days', icon: '🔥'),
                   ],
                 ),
-                error: (_, __) => const SizedBox(),
+                error: (_, _) => const SizedBox(),
               ),
               const SizedBox(height: 20),
 
@@ -423,7 +424,7 @@ class _ChildHomeScreenState extends ConsumerState<ChildHomeScreen> {
                           ),
                         ],
                       ),
-                      error: (_, __) => TmButton(
+                      error: (_, _) => TmButton(
                         onPressed: () => context.go('/child/play'),
                         child: const Text("Play now 🎮"),
                       ),

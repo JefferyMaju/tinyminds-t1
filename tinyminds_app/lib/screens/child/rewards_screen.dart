@@ -100,7 +100,7 @@ class RewardsScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.grape.withValues(alpha: 0.08),
+                color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
@@ -159,6 +159,8 @@ class RewardsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badgesAsync = ref.watch(_badgesProvider);
+    final primary = Theme.of(context).colorScheme.primary;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -174,7 +176,7 @@ class RewardsScreen extends ConsumerWidget {
             children: [
               Text(
                 '${earned.length} Badges Earned! 🌟',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: AppColors.grape),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: primary),
               ),
               const SizedBox(height: 6),
               const Text(
@@ -220,7 +222,7 @@ class RewardsScreen extends ConsumerWidget {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.grape)),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
       ),
     );

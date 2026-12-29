@@ -33,6 +33,7 @@ class TinyMindsApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     final theme = AppTheme.build(
+      buddy: settings.buddy,
       highContrast: settings.highContrast,
       easyFont: settings.easyFont,
       bigText: settings.bigText,
@@ -49,14 +50,14 @@ class TinyMindsApp extends ConsumerWidget {
 final _router = GoRouter(
   initialLocation: '/splash',
   routes: [
-    GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-    GoRoute(path: '/welcome', builder: (_, __) => const WelcomeScreen()),
+    GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+    GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
 
     // Parent Login & Dashboard
-    GoRoute(path: '/parent/login', builder: (_, __) => const ParentLoginScreen()),
+    GoRoute(path: '/parent/login', builder: (_, _) => const ParentLoginScreen()),
 
     // Teacher Login & Dashboard
-    GoRoute(path: '/teacher/login', builder: (_, __) => const TeacherLoginScreen()),
+    GoRoute(path: '/teacher/login', builder: (_, _) => const TeacherLoginScreen()),
 
     // Interactive Game Activity Session Route
     GoRoute(
@@ -69,29 +70,29 @@ final _router = GoRouter(
 
     // Child shell (tab navigation)
     StatefulShellRoute.indexedStack(
-      builder: (_, __, shell) => ChildShell(shell: shell),
+      builder: (_, _, shell) => ChildShell(shell: shell),
       branches: [
-        StatefulShellBranch(routes: [GoRoute(path: '/child/home', builder: (_, __) => const ChildHomeScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/child/play', builder: (_, __) => const PlayScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/child/rewards', builder: (_, __) => const RewardsScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/child/progress', builder: (_, __) => const ProgressScreen())]),
-        StatefulShellBranch(routes: [GoRoute(path: '/child/settings', builder: (_, __) => const ChildSettingsScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/child/home', builder: (_, _) => const ChildHomeScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/child/play', builder: (_, _) => const PlayScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/child/rewards', builder: (_, _) => const RewardsScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/child/progress', builder: (_, _) => const ProgressScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/child/settings', builder: (_, _) => const ChildSettingsScreen())]),
       ],
     ),
 
     // Parent shell
     StatefulShellRoute.indexedStack(
-      builder: (_, __, shell) => ParentShell(shell: shell),
+      builder: (_, _, shell) => ParentShell(shell: shell),
       branches: [
-        StatefulShellBranch(routes: [GoRoute(path: '/parent/dashboard', builder: (_, __) => const ParentDashboardScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/parent/dashboard', builder: (_, _) => const ParentDashboardScreen())]),
       ],
     ),
 
     // Teacher shell
     StatefulShellRoute.indexedStack(
-      builder: (_, __, shell) => TeacherShell(shell: shell),
+      builder: (_, _, shell) => TeacherShell(shell: shell),
       branches: [
-        StatefulShellBranch(routes: [GoRoute(path: '/teacher/dashboard', builder: (_, __) => const TeacherDashboardScreen())]),
+        StatefulShellBranch(routes: [GoRoute(path: '/teacher/dashboard', builder: (_, _) => const TeacherDashboardScreen())]),
       ],
     ),
   ],

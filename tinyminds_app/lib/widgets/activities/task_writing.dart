@@ -1,11 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import '../../theme/app_theme.dart';
+import '../../models/session_result.dart';
 import '../common/tm_card.dart';
 
 class TaskWriting extends StatefulWidget {
-  final VoidCallback onComplete;
-  const TaskWriting({super.key, required this.onComplete});
+  final String activityId;
+  final void Function(ActivityResult result) onComplete;
+  final void Function(ActivityResult partialResult)? onMetricsChanged;
+
+  const TaskWriting({
+    super.key,
+    this.activityId = 'word-builder',
+    required this.onComplete,
+    this.onMetricsChanged,
+  });
 
   @override
   State<TaskWriting> createState() => _TaskWritingState();
@@ -27,6 +37,17 @@ class _TaskWritingState extends State<TaskWriting> {
   int _currentIndex = 0;
   late List<String> _scrambledTiles;
   final List<String?> _placedLetters = [];
+  Timer? _advanceTimer;
+  String? _lastEvaluatedWrongWord;
+
+  late final String _sessionId;
+  late final DateTime _startedAt;
+  int _correctCount = 0;
+  int _firstTryCorrectCount = 0;
+  int _wrongCount = 0;
+  int _wrongArrangementsThisWord = 0;
+  int _totalTilePlacements = 0;
+  late List<int?> _attemptsPerItem;
 
   final List<_WordPuzzle> _puzzles = const [
     _WordPuzzle(targetWord: 'CAT', icon: '🐱', hint: 'Spell the animal that purrs!'),
@@ -37,7 +58,51 @@ class _TaskWritingState extends State<TaskWriting> {
   @override
   void initState() {
     super.initState();
+    _sessionId = const Uuid().v4();
+    _startedAt = DateTime.now().toUtc();
+    _attemptsPerItem = List<int?>.filled(_puzzles.length, null);
     _loadPuzzle();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _emitPartialMetrics());
+  }
+
+  @override
+  void dispose() {
+    _advanceTimer?.cancel();
+    super.dispose();
+  }
+
+  ActivityResult _buildResult(ActivityCompletionStatus status) {
+    final now = DateTime.now().toUtc();
+    final totalAttempts = _correctCount + _wrongCount;
+    final efficiency = totalAttempts > 0
+        ? double.parse(((_correctCount / totalAttempts) * 100).toStringAsFixed(1))
+        : 0.0;
+
+    return ActivityResult(
+      id: _sessionId,
+      activityId: widget.activityId,
+      domain: 'writing',
+      difficultyLevel: 1,
+      startedAt: _startedAt,
+      endedAt: now,
+      completionStatus: status,
+      totalItems: _puzzles.length,
+      correctCount: _correctCount,
+      firstTryCorrectCount: _firstTryCorrectCount,
+      wrongCount: _wrongCount,
+      attemptsPerItem: List<int?>.from(_attemptsPerItem),
+      domainData: {
+        'wordsCompleted': _correctCount,
+        'wrongArrangements': _wrongCount,
+        'totalTilePlacements': _totalTilePlacements,
+        'totalAttempts': totalAttempts,
+        'attemptEfficiency': efficiency,
+      },
+    );
+  }
+
+  void _emitPartialMetrics() {
+    widget.onMetricsChanged?.call(_buildResult(ActivityCompletionStatus.abandoned));
   }
 
   void _loadPuzzle() {
@@ -48,6 +113,8 @@ class _TaskWritingState extends State<TaskWriting> {
     for (int i = 0; i < puzzle.targetWord.length; i++) {
       _placedLetters.add(null);
     }
+    _wrongArrangementsThisWord = 0;
+    _lastEvaluatedWrongWord = null;
   }
 
   void _onTapScrambled(int index) {
@@ -57,6 +124,7 @@ class _TaskWritingState extends State<TaskWriting> {
     // Find first empty slot
     final emptyIndex = _placedLetters.indexOf(null);
     if (emptyIndex != -1) {
+      _totalTilePlacements++;
       setState(() {
         _placedLetters[emptyIndex] = letter;
         _scrambledTiles.removeAt(index);
@@ -67,18 +135,39 @@ class _TaskWritingState extends State<TaskWriting> {
         final currentWord = _placedLetters.join('');
         if (currentWord == _puzzles[_currentIndex].targetWord) {
           // Success!
-          Timer(const Duration(milliseconds: 900), () {
+          _lastEvaluatedWrongWord = null;
+          _correctCount++;
+          if (_wrongArrangementsThisWord == 0) {
+            _firstTryCorrectCount++;
+          }
+          _attemptsPerItem[_currentIndex] = 1 + _wrongArrangementsThisWord;
+          _emitPartialMetrics();
+
+          _advanceTimer = Timer(const Duration(milliseconds: 900), () {
             if (!mounted) return;
             if (_currentIndex + 1 < _puzzles.length) {
               setState(() {
                 _currentIndex++;
                 _loadPuzzle();
               });
+              _emitPartialMetrics();
             } else {
-              widget.onComplete();
+              final finalResult = _buildResult(ActivityCompletionStatus.completed);
+              widget.onComplete(finalResult);
             }
           });
+        } else {
+          // One fully assembled incorrect word
+          if (_lastEvaluatedWrongWord != currentWord) {
+            _wrongCount++;
+            _wrongArrangementsThisWord++;
+            _attemptsPerItem[_currentIndex] = _wrongArrangementsThisWord;
+            _lastEvaluatedWrongWord = currentWord;
+            _emitPartialMetrics();
+          }
         }
+      } else {
+        _emitPartialMetrics();
       }
     }
   }
@@ -86,12 +175,15 @@ class _TaskWritingState extends State<TaskWriting> {
   void _onTapSlot(int slotIndex) {
     final letter = _placedLetters[slotIndex];
     if (letter != null) {
+      _lastEvaluatedWrongWord = null;
       setState(() {
         _scrambledTiles.add(letter);
         _placedLetters[slotIndex] = null;
       });
+      _emitPartialMetrics();
     }
   }
+
 
   @override
   Widget build(BuildContext context) {

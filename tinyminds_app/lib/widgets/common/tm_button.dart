@@ -34,17 +34,17 @@ class _TmButtonState extends State<TmButton> with SingleTickerProviderStateMixin
   @override
   void dispose() { _ctrl.dispose(); super.dispose(); }
 
-  Color get _bg => switch (widget.variant) {
-    TmButtonVariant.primary => AppColors.grape,
+  Color _getBg(BuildContext context) => switch (widget.variant) {
+    TmButtonVariant.primary => Theme.of(context).colorScheme.primary,
     TmButtonVariant.ghost   => AppColors.card,
     TmButtonVariant.quiet   => Colors.transparent,
     TmButtonVariant.mint    => AppColors.mint,
     TmButtonVariant.coral   => AppColors.coral,
   };
 
-  Color get _shadow => switch (widget.variant) {
-    TmButtonVariant.primary => AppColors.grapeDark,
-    TmButtonVariant.ghost   => AppColors.line,
+  Color _getShadow(BuildContext context) => switch (widget.variant) {
+    TmButtonVariant.primary => MiloThemePalette.of(context).primaryDark,
+    TmButtonVariant.ghost   => MiloThemePalette.of(context).line,
     TmButtonVariant.mint    => const Color(0xFF14906B),
     TmButtonVariant.coral   => const Color(0xFFD35848),
     _                       => Colors.transparent,
@@ -57,11 +57,12 @@ class _TmButtonState extends State<TmButton> with SingleTickerProviderStateMixin
     return Colors.white;
   }
 
-
   @override
   Widget build(BuildContext context) {
     final disabled = widget.onPressed == null;
     final minH = widget.large ? 72.0 : 60.0;
+    final bgColor = _getBg(context);
+    final shadowColor = _getShadow(context);
 
     return AnimatedBuilder(
       animation: _press,
@@ -80,11 +81,11 @@ class _TmButtonState extends State<TmButton> with SingleTickerProviderStateMixin
             width: widget.fullWidth ? double.infinity : null,
             padding: EdgeInsets.symmetric(horizontal: widget.large ? 34 : 26),
             decoration: BoxDecoration(
-              color: _bg,
+              color: bgColor,
               borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: widget.variant == TmButtonVariant.ghost ? Border.all(color: AppColors.line, width: 3) : null,
+              border: widget.variant == TmButtonVariant.ghost ? Border.all(color: shadowColor, width: 3) : null,
               boxShadow: widget.variant != TmButtonVariant.quiet ? [
-                BoxShadow(color: _shadow, offset: Offset(0, 5 - _press.value), blurRadius: 0),
+                BoxShadow(color: shadowColor, offset: Offset(0, 5 - _press.value), blurRadius: 0),
               ] : null,
             ),
             child: Center(

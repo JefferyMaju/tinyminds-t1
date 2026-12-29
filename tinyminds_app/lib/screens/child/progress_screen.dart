@@ -38,42 +38,44 @@ class ProgressScreen extends ConsumerWidget {
         title: const Text('My Superpowers ⚡', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
       ),
       body: profileAsync.when(
-        data: (profile) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            // Cheerful Mascot Banner
-            TmCard(
-              padding: const EdgeInsets.all(18),
-              borderColor: AppColors.grape,
-              child: Row(
-                children: [
-                  const MiloAvatar(size: 70, mood: MiloMood.cheer),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        childAsync.when(
-                          data: (c) => Text(
-                            'Superpowers of ${c.name}! 🌟',
-                            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.grape),
+        data: (profile) {
+          final primary = Theme.of(context).colorScheme.primary;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              // Cheerful Mascot Banner
+              TmCard(
+                padding: const EdgeInsets.all(18),
+                borderColor: primary,
+                child: Row(
+                  children: [
+                    const MiloAvatar(size: 70, mood: MiloMood.cheer),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          childAsync.when(
+                            data: (c) => Text(
+                              'Superpowers of ${c.name}! 🌟',
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: primary),
+                            ),
+                            loading: () => Text('My Superpowers 🌟',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: primary)),
+                            error: (_, _) => Text('My Superpowers 🌟',
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: primary)),
                           ),
-                          loading: () => const Text('My Superpowers 🌟',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.grape)),
-                          error: (_, __) => const Text('My Superpowers 🌟',
-                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.grape)),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Every game you play makes your brain and voice stronger!',
-                          style: TextStyle(color: AppColors.inkSoft, fontSize: 13, height: 1.3),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Every game you play makes your brain and voice stronger!',
+                            style: TextStyle(color: AppColors.inkSoft, fontSize: 13, height: 1.3),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 20),
 
             const Text('Superpower Skills Map',
@@ -187,8 +189,9 @@ class ProgressScreen extends ConsumerWidget {
               );
             }),
           ],
-        ),
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.grape)),
+        );
+      },
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
       ),
     );

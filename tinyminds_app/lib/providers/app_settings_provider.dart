@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppSettings {
@@ -18,17 +18,50 @@ class AppSettings {
     this.buddy = 'milo',
   });
 
-  AppSettings copyWith({bool? sound, bool? bigText, bool? easyFont,
-    bool? highContrast, bool? reduceMotion, String? buddy}) => AppSettings(
-    sound: sound ?? this.sound, bigText: bigText ?? this.bigText,
-    easyFont: easyFont ?? this.easyFont, highContrast: highContrast ?? this.highContrast,
-    reduceMotion: reduceMotion ?? this.reduceMotion, buddy: buddy ?? this.buddy,
+  AppSettings copyWith({
+    bool? sound,
+    bool? bigText,
+    bool? easyFont,
+    bool? highContrast,
+    bool? reduceMotion,
+    String? buddy,
+  }) => AppSettings(
+    sound: sound ?? this.sound,
+    bigText: bigText ?? this.bigText,
+    easyFont: easyFont ?? this.easyFont,
+    highContrast: highContrast ?? this.highContrast,
+    reduceMotion: reduceMotion ?? this.reduceMotion,
+    buddy: buddy ?? this.buddy,
   );
 }
 
 class AppSettingsNotifier extends Notifier<AppSettings> {
+  final AppSettings? _initial;
+  AppSettingsNotifier([this._initial]);
+
   @override
-  AppSettings build() => const AppSettings();
+  AppSettings build() {
+    if (_initial != null) {
+      return _initial;
+    }
+    _loadFromDisk();
+    return const AppSettings();
+  }
+
+  Future<void> _loadFromDisk() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final loadedBuddy = prefs.getString('buddy') ?? 'milo';
+      state = AppSettings(
+        sound: prefs.getBool('sound') ?? true,
+        bigText: prefs.getBool('bigText') ?? false,
+        easyFont: prefs.getBool('easyFont') ?? false,
+        highContrast: prefs.getBool('highContrast') ?? false,
+        reduceMotion: prefs.getBool('reduceMotion') ?? false,
+        buddy: loadedBuddy,
+      );
+    } catch (_) {}
+  }
 
   void toggle(String key) {
     state = switch (key) {
@@ -39,31 +72,31 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       'reduceMotion' => state.copyWith(reduceMotion: !state.reduceMotion),
       _              => state,
     };
+    persist();
   }
 
-  void setBuddy(String id) => state = state.copyWith(buddy: id);
+  Future<void> setBuddy(String id) async {
+    if (state.buddy == id) return;
+    state = state.copyWith(buddy: id);
+    await persist();
+  }
 
   Future<void> persist() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('sound', state.sound);
-    await prefs.setBool('bigText', state.bigText);
-    await prefs.setBool('easyFont', state.easyFont);
-    await prefs.setBool('highContrast', state.highContrast);
-    await prefs.setBool('reduceMotion', state.reduceMotion);
-    await prefs.setString('buddy', state.buddy);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('sound', state.sound);
+      await prefs.setBool('bigText', state.bigText);
+      await prefs.setBool('easyFont', state.easyFont);
+      await prefs.setBool('highContrast', state.highContrast);
+      await prefs.setBool('reduceMotion', state.reduceMotion);
+      await prefs.setString('buddy', state.buddy);
+    } catch (_) {}
   }
 
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = AppSettings(
-      sound: prefs.getBool('sound') ?? true,
-      bigText: prefs.getBool('bigText') ?? false,
-      easyFont: prefs.getBool('easyFont') ?? false,
-      highContrast: prefs.getBool('highContrast') ?? false,
-      reduceMotion: prefs.getBool('reduceMotion') ?? false,
-      buddy: prefs.getString('buddy') ?? 'milo',
-    );
+    await _loadFromDisk();
   }
 }
 
 final appSettingsProvider = NotifierProvider<AppSettingsNotifier, AppSettings>(AppSettingsNotifier.new);
+

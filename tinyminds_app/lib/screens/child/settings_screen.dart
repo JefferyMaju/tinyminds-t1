@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
@@ -40,7 +40,7 @@ class ChildSettingsScreen extends ConsumerWidget {
                 ]),
               ]),
             ),
-            loading: () => const CircularProgressIndicator(), error: (_, __) => const SizedBox(),
+            loading: () => const CircularProgressIndicator(), error: (_, _) => const SizedBox(),
           ),
           const SizedBox(height: 20),
           // Buddy picker
@@ -48,19 +48,20 @@ class ChildSettingsScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: ['milo', 'pip', 'tango', 'nova'].map((b) {
             final on = settings.buddy == b;
+            final primary = Theme.of(context).colorScheme.primary;
             return GestureDetector(
               onTap: () => notifier.setBuddy(b),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  border: Border.all(color: on ? AppColors.grape : Colors.transparent, width: 4),
+                  border: Border.all(color: on ? primary : Colors.transparent, width: 4),
                   borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(children: [
                   MiloAvatar(size: 66, buddy: b, animate: false),
                   const SizedBox(height: 4),
-                  Text(b[0].toUpperCase() + b.substring(1), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: on ? AppColors.grape : AppColors.inkSoft)),
+                  Text(b[0].toUpperCase() + b.substring(1), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: on ? primary : AppColors.inkSoft)),
                 ]),
               ),
             );

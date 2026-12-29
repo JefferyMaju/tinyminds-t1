@@ -1,11 +1,21 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import '../../theme/app_theme.dart';
+import '../../models/session_result.dart';
 import '../common/tm_card.dart';
 
 class TaskMemory extends StatefulWidget {
-  final VoidCallback onComplete;
-  const TaskMemory({super.key, required this.onComplete});
+  final String activityId;
+  final void Function(ActivityResult result) onComplete;
+  final void Function(ActivityResult partialResult)? onMetricsChanged;
+
+  const TaskMemory({
+    super.key,
+    this.activityId = 'memory-quest',
+    required this.onComplete,
+    this.onMetricsChanged,
+  });
 
   @override
   State<TaskMemory> createState() => _TaskMemoryState();
@@ -33,13 +43,69 @@ class _TaskMemoryState extends State<TaskMemory> {
   int _matchesFound = 0;
   final int _totalPairs = 3;
 
+  late final String _sessionId;
+  late final DateTime _startedAt;
+  int _totalFlips = 0;
+  int _wrongMatchCount = 0;
+  int _gameResets = 0;
+  Timer? _flipTimer;
+  Timer? _completionTimer;
+
   @override
   void initState() {
     super.initState();
+    _sessionId = const Uuid().v4();
+    _startedAt = DateTime.now().toUtc();
     _initGame();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _emitPartialMetrics());
   }
 
-  void _initGame() {
+  @override
+  void dispose() {
+    _flipTimer?.cancel();
+    _completionTimer?.cancel();
+    super.dispose();
+  }
+
+  ActivityResult _buildResult(ActivityCompletionStatus status) {
+    final now = DateTime.now().toUtc();
+    final totalPairAttempts = _matchesFound + _wrongMatchCount;
+    final successRate = totalPairAttempts > 0
+        ? double.parse(((_matchesFound / totalPairAttempts) * 100).toStringAsFixed(1))
+        : 0.0;
+
+    return ActivityResult(
+      id: _sessionId,
+      activityId: widget.activityId,
+      domain: 'memory',
+      difficultyLevel: 1,
+      startedAt: _startedAt,
+      endedAt: now,
+      completionStatus: status,
+      totalItems: _totalPairs,
+      correctCount: _matchesFound,
+      firstTryCorrectCount: 0,
+      wrongCount: _wrongMatchCount,
+      attemptsPerItem: null,
+      domainData: {
+        'totalFlips': _totalFlips,
+        'totalPairAttempts': totalPairAttempts,
+        'pairsMatched': _matchesFound,
+        'wrongMatches': _wrongMatchCount,
+        'matchSuccessRate': successRate,
+        'gameResets': _gameResets,
+      },
+    );
+  }
+
+  void _emitPartialMetrics() {
+    widget.onMetricsChanged?.call(_buildResult(ActivityCompletionStatus.abandoned));
+  }
+
+  void _initGame({bool isReset = false}) {
+    if (isReset) {
+      _gameResets++;
+    }
     final icons = [
       {'icon': '🦊', 'name': 'Milo'},
       {'icon': '🚀', 'name': 'Rocket'},
@@ -57,6 +123,9 @@ class _TaskMemoryState extends State<TaskMemory> {
     _firstFlippedIndex = null;
     _isProcessing = false;
     _matchesFound = 0;
+    if (isReset) {
+      _emitPartialMetrics();
+    }
   }
 
   void _onCardTap(int index) {
@@ -64,12 +133,14 @@ class _TaskMemoryState extends State<TaskMemory> {
       return;
     }
 
+    _totalFlips++;
     setState(() {
       _cards[index].isFlipped = true;
     });
 
     if (_firstFlippedIndex == null) {
       _firstFlippedIndex = index;
+      _emitPartialMetrics();
     } else {
       final firstIdx = _firstFlippedIndex!;
       _firstFlippedIndex = null;
@@ -83,26 +154,35 @@ class _TaskMemoryState extends State<TaskMemory> {
           _matchesFound++;
           _isProcessing = false;
         });
+        _emitPartialMetrics();
 
         if (_matchesFound == _totalPairs) {
-          Future.delayed(const Duration(milliseconds: 600), () {
-            if (mounted) widget.onComplete();
+          _completionTimer = Timer(const Duration(milliseconds: 600), () {
+            if (mounted) {
+              final finalResult = _buildResult(ActivityCompletionStatus.completed);
+              widget.onComplete(finalResult);
+            }
           });
         }
       } else {
-        // No match - flip back after delay
-        Timer(const Duration(milliseconds: 900), () {
+        // No match - count 1 wrong match and flip back after delay
+        _wrongMatchCount++;
+        _emitPartialMetrics();
+
+        _flipTimer = Timer(const Duration(milliseconds: 900), () {
           if (mounted) {
             setState(() {
               _cards[firstIdx].isFlipped = false;
               _cards[index].isFlipped = false;
               _isProcessing = false;
             });
+            _emitPartialMetrics();
           }
         });
       }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +304,7 @@ class _TaskMemoryState extends State<TaskMemory> {
         // Help reset button
         Center(
           child: TextButton.icon(
-            onPressed: () => setState(_initGame),
+            onPressed: () => setState(() => _initGame(isReset: true)),
             icon: const Icon(Icons.refresh_rounded, color: AppColors.inkSoft, size: 18),
             label: const Text('Restart Cards 🔄', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700)),
           ),

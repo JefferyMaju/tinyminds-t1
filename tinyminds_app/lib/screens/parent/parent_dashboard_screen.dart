@@ -49,7 +49,7 @@ class ParentDashboardScreen extends ConsumerWidget {
                   ]),
                 ]),
               ),
-              loading: () => const CircularProgressIndicator(), error: (_, __) => const SizedBox(),
+              loading: () => const CircularProgressIndicator(), error: (_, _) => const SizedBox(),
             ),
             const SizedBox(height: 20),
             // Domain scores
@@ -69,7 +69,7 @@ class ParentDashboardScreen extends ConsumerWidget {
                   );
                 }).toList(),
               ),
-              loading: () => const CircularProgressIndicator(), error: (_, __) => const SizedBox(),
+              loading: () => const CircularProgressIndicator(), error: (_, _) => const SizedBox(),
             ),
             const SizedBox(height: 24),
             // Quick actions

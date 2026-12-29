@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// TinyMinds Design System
@@ -51,33 +51,158 @@ class AppShadow {
     ),
   ];
 }
+class MiloThemePalette {
+  final String id;
+  final String name;
+  final Color primary;
+  final Color primaryDark;
+  final Color primaryLight;
+  final Color secondary;
+  final Color accent;
+  final Color tertiary;
+  final Color paper;
+  final Color line;
+  final List<Color> gradient;
+
+  const MiloThemePalette({
+    required this.id,
+    required this.name,
+    required this.primary,
+    required this.primaryDark,
+    required this.primaryLight,
+    required this.secondary,
+    required this.accent,
+    required this.tertiary,
+    required this.paper,
+    required this.line,
+    required this.gradient,
+  });
+
+  static const milo = MiloThemePalette(
+    id: 'milo',
+    name: 'Milo',
+    primary: AppColors.grape,
+    primaryDark: AppColors.grapeDark,
+    primaryLight: Color(0xFF9B8BFF),
+    secondary: AppColors.mint,
+    accent: AppColors.leaf,
+    tertiary: AppColors.sun,
+    paper: AppColors.paper,
+    line: AppColors.line,
+    gradient: [AppColors.grape, Color(0xFF9B8BFF)],
+  );
+
+  static const pip = MiloThemePalette(
+    id: 'pip',
+    name: 'Pip',
+    primary: AppColors.sky,
+    primaryDark: Color(0xFF1E8DBE),
+    primaryLight: Color(0xFF7AD6FF),
+    secondary: AppColors.mint,
+    accent: AppColors.mint,
+    tertiary: AppColors.sun,
+    paper: Color(0xFFF0F8FF),
+    line: Color(0xFFD6EEFB),
+    gradient: [AppColors.sky, Color(0xFF7AD6FF)],
+  );
+
+  static const tango = MiloThemePalette(
+    id: 'tango',
+    name: 'Tango',
+    primary: AppColors.coral,
+    primaryDark: Color(0xFFE25B4B),
+    primaryLight: Color(0xFFFFA599),
+    secondary: AppColors.sun,
+    accent: AppColors.sun,
+    tertiary: AppColors.mint,
+    paper: Color(0xFFFFF6F4),
+    line: Color(0xFFFFDFD9),
+    gradient: [AppColors.coral, Color(0xFFFFA599)],
+  );
+
+  static const nova = MiloThemePalette(
+    id: 'nova',
+    name: 'Nova',
+    primary: AppColors.pink,
+    primaryDark: Color(0xFFE46E9F),
+    primaryLight: Color(0xFFFFB6D6),
+    secondary: AppColors.grape,
+    accent: AppColors.grape,
+    tertiary: AppColors.sun,
+    paper: Color(0xFFFFF2F8),
+    line: Color(0xFFFFE0EF),
+    gradient: [AppColors.pink, Color(0xFFFFB6D6)],
+  );
+
+  static MiloThemePalette forBuddy(String? buddy) {
+    return switch (buddy?.toLowerCase()) {
+      'pip'   => pip,
+      'tango' => tango,
+      'nova'  => nova,
+      _       => milo,
+    };
+  }
+
+  static MiloThemePalette of(BuildContext context) {
+    final ext = Theme.of(context).extension<MiloThemeExtension>();
+    return ext?.palette ?? milo;
+  }
+
+  MiloThemeExtension toExtension() => MiloThemeExtension(palette: this);
+}
+
+class MiloThemeExtension extends ThemeExtension<MiloThemeExtension> {
+  final MiloThemePalette palette;
+  const MiloThemeExtension({required this.palette});
+
+  @override
+  MiloThemeExtension copyWith({MiloThemePalette? palette}) =>
+      MiloThemeExtension(palette: palette ?? this.palette);
+
+  @override
+  MiloThemeExtension lerp(ThemeExtension<MiloThemeExtension>? other, double t) {
+    if (other is! MiloThemeExtension) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
 class AppTheme {
-  static ThemeData build({bool highContrast = false, bool easyFont = false, bool bigText = false}) {
+  static ThemeData build({
+    String buddy = 'milo',
+    bool highContrast = false,
+    bool easyFont = false,
+    bool bigText = false,
+  }) {
+    final palette = MiloThemePalette.forBuddy(buddy);
     final base = bigText ? 16.0 : 14.0;
     return ThemeData(
       useMaterial3: true,
+      extensions: [palette.toExtension()],
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.grape,
-        primary: AppColors.grape,
-        secondary: AppColors.mint,
-        tertiary: AppColors.sun,
-        surface: highContrast ? Colors.white : AppColors.paper,
+        seedColor: palette.primary,
+        primary: palette.primary,
+        secondary: palette.secondary,
+        tertiary: palette.tertiary,
+        surface: highContrast ? Colors.white : palette.paper,
         onSurface: highContrast ? const Color(0xFF101020) : AppColors.ink,
       ),
-      scaffoldBackgroundColor: highContrast ? Colors.white : AppColors.paper,
+      scaffoldBackgroundColor: highContrast ? Colors.white : palette.paper,
       textTheme: _buildTextTheme(easyFont, base),
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: highContrast ? const Color(0xFF101020) : AppColors.line, width: highContrast ? 3.5 : 3),
+          side: BorderSide(
+            color: highContrast ? const Color(0xFF101020) : palette.line,
+            width: highContrast ? 3.5 : 3,
+          ),
         ),
         margin: EdgeInsets.zero,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.grape,
+          backgroundColor: palette.primary,
           foregroundColor: Colors.white,
           minimumSize: const Size(double.infinity, 60),
           shape: const StadiumBorder(),

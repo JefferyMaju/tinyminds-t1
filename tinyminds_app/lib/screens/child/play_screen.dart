@@ -61,12 +61,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.grape.withValues(alpha: 0.1),
+                color: Theme.of(ctx).colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 '🌟 Complete ${activity.unlockIn ?? 1} more level in reading to unlock this quest!',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.grape, fontSize: 13),
+                style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(ctx).colorScheme.primary, fontSize: 13),
               ),
             ),
           ],
@@ -74,7 +74,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Got it! 👍', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.grape)),
+            child: Text('Got it! 👍', style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(ctx).colorScheme.primary)),
           ),
         ],
       ),
@@ -123,18 +123,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
                             _selectedCategory = cat['id']!;
                           });
                         },
-                        selectedColor: AppColors.grape.withValues(alpha: 0.2),
-                        checkmarkColor: AppColors.grape,
+                        selectedColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                        checkmarkColor: Theme.of(context).colorScheme.primary,
                         backgroundColor: Colors.white,
                         labelStyle: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
-                          color: isSelected ? AppColors.grape : AppColors.inkSoft,
+                          color: isSelected ? Theme.of(context).colorScheme.primary : AppColors.inkSoft,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
-                            color: isSelected ? AppColors.grape : AppColors.line,
+                            color: isSelected ? Theme.of(context).colorScheme.primary : AppColors.line,
                             width: isSelected ? 2 : 1,
                           ),
                         ),
@@ -182,7 +182,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen> {
             ],
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.grape)),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
       ),
     );
@@ -203,10 +203,11 @@ class _ActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final domColor = Color(kDomains.firstWhere((d) => d.id == activity.domain, orElse: () => kDomains[0]).color);
+    final primary = Theme.of(context).colorScheme.primary;
 
     return TmCard(
       onTap: onTap,
-      borderColor: featured ? AppColors.grape : null,
+      borderColor: featured ? primary : null,
       padding: EdgeInsets.all(featured ? 20 : 16),
       child: Row(
         children: [
@@ -227,10 +228,10 @@ class _ActivityCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (featured)
-                  const Text(
+                  Text(
                     'RECOMMENDED FOR TODAY ⚡',
                     style: TextStyle(
-                      color: AppColors.grape,
+                      color: primary,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.5,

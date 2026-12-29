@@ -1,10 +1,22 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:uuid/uuid.dart';
 import '../../theme/app_theme.dart';
+import '../../models/session_result.dart';
 import '../common/tm_card.dart';
 
 class TaskListening extends StatefulWidget {
-  final VoidCallback onComplete;
-  const TaskListening({super.key, required this.onComplete});
+  final String activityId;
+  final void Function(ActivityResult result) onComplete;
+  final void Function(ActivityResult partialResult)? onMetricsChanged;
+
+  const TaskListening({
+    super.key,
+    this.activityId = 'sound-detective',
+    required this.onComplete,
+    this.onMetricsChanged,
+  });
 
   @override
   State<TaskListening> createState() => _TaskListeningState();
@@ -29,6 +41,17 @@ class _TaskListeningState extends State<TaskListening> {
   String? _selectedWord;
   bool _isAnswered = false;
   bool _isPlayingAudio = false;
+  Timer? _advanceTimer;
+
+  final FlutterTts _tts = FlutterTts();
+  late final String _sessionId;
+  late final DateTime _startedAt;
+  int _correctCount = 0;
+  int _firstTryCorrectCount = 0;
+  int _wrongCount = 0;
+  int _wrongAttemptsThisItem = 0;
+  late List<int?> _attemptsPerItem;
+  late List<int> _audioPlaysPerQuestion;
 
   final List<_SoundQuestion> _questions = const [
     _SoundQuestion(
@@ -66,22 +89,116 @@ class _TaskListeningState extends State<TaskListening> {
     ),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _sessionId = const Uuid().v4();
+    _startedAt = DateTime.now().toUtc();
+    _attemptsPerItem = List<int?>.filled(_questions.length, null);
+    _audioPlaysPerQuestion = List<int>.filled(_questions.length, 0);
+    _initTts();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _emitPartialMetrics());
+  }
+
+  void _initTts() async {
+    await _tts.setLanguage('en-US');
+    await _tts.setSpeechRate(0.45);
+    await _tts.setVolume(1.0);
+    await _tts.setPitch(1.0);
+
+    _tts.setStartHandler(() {
+      if (mounted) setState(() => _isPlayingAudio = true);
+    });
+
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    });
+
+    _tts.setErrorHandler((msg) {
+      if (mounted) setState(() => _isPlayingAudio = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tts.stop();
+    _advanceTimer?.cancel();
+    super.dispose();
+  }
+
+  ActivityResult _buildResult(ActivityCompletionStatus status) {
+    final now = DateTime.now().toUtc();
+    final initialPlays = _audioPlaysPerQuestion.where((p) => p > 0).length;
+    final replaysPerQuestion = _audioPlaysPerQuestion.map((p) => (p > 1 ? p - 1 : 0)).toList();
+    final totalReplays = replaysPerQuestion.fold<int>(0, (sum, r) => sum + r);
+    final totalPlays = _audioPlaysPerQuestion.fold<int>(0, (sum, p) => sum + p);
+
+    final totalAttempts = _correctCount + _wrongCount;
+    final efficiency = totalAttempts > 0
+        ? double.parse(((_correctCount / totalAttempts) * 100).toStringAsFixed(1))
+        : 0.0;
+
+    return ActivityResult(
+      id: _sessionId,
+      activityId: widget.activityId,
+      domain: 'listening',
+      difficultyLevel: 1,
+      startedAt: _startedAt,
+      endedAt: now,
+      completionStatus: status,
+      totalItems: _questions.length,
+      correctCount: _correctCount,
+      firstTryCorrectCount: _firstTryCorrectCount,
+      wrongCount: _wrongCount,
+      attemptsPerItem: List<int?>.from(_attemptsPerItem),
+      domainData: {
+        'initialAudioPlays': initialPlays,
+        'audioReplaysTotal': totalReplays,
+        'totalAudioPlays': totalPlays,
+        'replaysPerQuestion': replaysPerQuestion,
+        'totalAttempts': totalAttempts,
+        'attemptEfficiency': efficiency,
+      },
+    );
+  }
+
+  void _emitPartialMetrics() {
+    widget.onMetricsChanged?.call(_buildResult(ActivityCompletionStatus.abandoned));
+  }
+
   void _playSound() async {
-    setState(() => _isPlayingAudio = true);
-    await Future.delayed(const Duration(milliseconds: 1000));
-    if (mounted) setState(() => _isPlayingAudio = false);
+    await _tts.stop();
+    _audioPlaysPerQuestion[_currentIndex]++;
+    _emitPartialMetrics();
+
+    // Strip emoji characters for clean speech synthesis
+    final promptText = _questions[_currentIndex].audioPrompt.replaceAll(
+      RegExp(r'[\u{1F300}-\u{1F9FF}]', unicode: true),
+      '',
+    );
+    await _tts.speak(promptText);
   }
 
   void _onSelectOption(String word) {
     if (_isAnswered) return;
+    _tts.stop();
     setState(() {
       _selectedWord = word;
       _isAnswered = true;
+      _isPlayingAudio = false;
     });
 
     final isCorrect = word == _questions[_currentIndex].correctWord;
     if (isCorrect) {
-      Future.delayed(const Duration(milliseconds: 1000), () {
+      _correctCount++;
+      if (_wrongAttemptsThisItem == 0) {
+        _firstTryCorrectCount++;
+      }
+      _attemptsPerItem[_currentIndex] = 1 + _wrongAttemptsThisItem;
+      _wrongAttemptsThisItem = 0;
+      _emitPartialMetrics();
+
+      _advanceTimer = Timer(const Duration(milliseconds: 1000), () {
         if (!mounted) return;
         if (_currentIndex + 1 < _questions.length) {
           setState(() {
@@ -89,13 +206,19 @@ class _TaskListeningState extends State<TaskListening> {
             _selectedWord = null;
             _isAnswered = false;
           });
+          _emitPartialMetrics();
         } else {
-          widget.onComplete();
+          final finalResult = _buildResult(ActivityCompletionStatus.completed);
+          widget.onComplete(finalResult);
         }
       });
     } else {
-      // Allow retry after short delay
-      Future.delayed(const Duration(milliseconds: 1200), () {
+      _wrongCount++;
+      _wrongAttemptsThisItem++;
+      _attemptsPerItem[_currentIndex] = _wrongAttemptsThisItem;
+      _emitPartialMetrics();
+
+      _advanceTimer = Timer(const Duration(milliseconds: 1200), () {
         if (mounted) {
           setState(() {
             _selectedWord = null;
@@ -105,6 +228,7 @@ class _TaskListeningState extends State<TaskListening> {
       });
     }
   }
+
 
   @override
   Widget build(BuildContext context) {

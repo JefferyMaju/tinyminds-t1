@@ -11,9 +11,9 @@ class ChildShell extends StatelessWidget {
     return Scaffold(
       body: shell,
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.line, width: 3)),
+          border: Border(top: BorderSide(color: MiloThemePalette.of(context).line, width: 3)),
         ),
         child: SafeArea(
           top: false,
@@ -43,19 +43,21 @@ class _TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final on = shell.currentIndex == index;
+    final primary = Theme.of(context).colorScheme.primary;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => shell.goBranch(index, initialLocation: index == shell.currentIndex),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: on ? AppColors.grape.withValues(alpha: 0.10) : Colors.transparent,
+            color: on ? primary.withValues(alpha: 0.12) : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(icon, style: const TextStyle(fontSize: 26)),
             const SizedBox(height: 3),
-            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? AppColors.grape : AppColors.inkSoft)),
+            Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: on ? primary : AppColors.inkSoft)),
           ]),
         ),
       ),
